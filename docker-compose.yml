@@ -1,0 +1,32 @@
+# Local n8n for LendLoop automation.
+# Usage:
+#   cp .env.example .env   # fill in LENDLOOP_WEBHOOK_SECRET + CONVEX_HTTP_URL
+#   docker compose up -d
+# Then open http://localhost:5678, create the owner account, and import
+# the three workflow JSON files from ./n8n (see README).
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      # Shared HMAC secret — must match N8N_WEBHOOK_SECRET in Convex.
+      # Supplied via .env / shell, never committed.
+      LENDLOOP_WEBHOOK_SECRET: ${LENDLOOP_WEBHOOK_SECRET:?set LENDLOOP_WEBHOOK_SECRET in .env}
+      # Convex HTTP actions base URL, e.g. https://<deployment>.convex.site
+      CONVEX_HTTP_URL: ${CONVEX_HTTP_URL:?set CONVEX_HTTP_URL in .env}
+      # Code nodes use require('crypto') for HMAC and read $env secrets.
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # Public URL n8n uses in webhook URLs. For local Convex -> n8n
+      # delivery, Convex (cloud) cannot reach localhost: expose n8n via
+      # a tunnel (e.g. ngrok/cloudflared) and set WEBHOOK_URL to it,
+      # or use n8n Cloud. See README "Automation".
+      WEBHOOK_URL: ${WEBHOOK_URL:-http://localhost:5678/}
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-Asia/Kolkata}
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:
